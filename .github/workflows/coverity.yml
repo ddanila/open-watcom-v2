@@ -1,10 +1,10 @@
 # Coverity Scan tools download, build and send data to analysis
 name: Coverity-Scan
-run-name: Coverity Scan (daily)
+run-name: Coverity Scan (weekly)
 
 on:
   schedule:
-    - cron:  '0 23 * * *'
+    - cron:  '0 23 * * 1'
   workflow_dispatch:
 
 env:

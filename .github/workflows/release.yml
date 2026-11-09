@@ -1,9 +1,9 @@
 name: Release
-run-name: Release Build (daily and monthly)
+run-name: Release Build (weekly and monthly)
 
 on:
   schedule:
-    - cron:  '30 0 * * *'
+    - cron:  '30 0 * * 1'
   workflow_dispatch:
 
 env:
