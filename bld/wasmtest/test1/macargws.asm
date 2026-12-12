@@ -41,4 +41,6 @@ outer   macro args
 endm
 
         outer   < AL eq 1 >
+        inner   <> value    ; blank first argument, second supplied after a space
+        inner   <>,value    ; explicit comma still consumes just one separator
         end
