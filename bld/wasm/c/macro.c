@@ -752,6 +752,11 @@ static void reset_localslist( local_label *locallabel )
     }
 }
 
+static bool StartsSpaceSeparatedArg( const asm_tok *tok )
+{
+    return( tok->space_before && (Options.mode & MODE_WATCOM) == 0 );
+}
+
 bool ExpandMacro( token_buffer *tokbuf )
 /**************************************/
 {
@@ -844,7 +849,7 @@ bool ExpandMacro( token_buffer *tokbuf )
     i = macro_name_loc + 1;
     /*
      * now get all the parameters from asmbuffer
-     * they should alternate: param /  comma
+     * MASM and TASM also accept whitespace between positional arguments.
      */
     DebugMsg(( "Macro expansion:  %s \n", tokbuf->tokens[i - 1].string_ptr ));
     dir = (dir_node_handle)sym;
@@ -873,16 +878,13 @@ bool ExpandMacro( token_buffer *tokbuf )
                 if( tokbuf->tokens[i].class != TC_COMMA ) {
                     i++;
                     if( i < tokbuf->count
-                      && tokbuf->tokens[i].class != TC_COMMA ) {
+                      && tokbuf->tokens[i].class != TC_COMMA
+                      && !StartsSpaceSeparatedArg( &tokbuf->tokens[i] ) ) {
                         reset_paramslist( info->params.head );
                         AsmError( EXPECTING_COMMA );
                         return( RC_ERROR );
                     }
                 }
-                /*
-                 * go past the comma
-                 */
-                i++;
             } else {
                 /*
                  * we have a param! :)
@@ -910,6 +912,18 @@ bool ExpandMacro( token_buffer *tokbuf )
                         if( tokbuf->tokens[i].class == TC_COMMA
                           || tokbuf->tokens[i].string_ptr == NULL
                           || i == tokbuf->count ) {
+                            break;
+                        }
+                        /*
+                         * MASM/TASM mode: a token preceded by whitespace
+                         * starts a new macro arg, just like a comma. This
+                         * matches MASM 5/6 and TASM behavior where macro
+                         * args are separated by commas OR whitespace.
+                         * WATCOM mode keeps the lax behavior so multi-
+                         * token expressions stay one arg without bracketing.
+                         */
+                        if( arg_token_count > 0
+                          && StartsSpaceSeparatedArg( &tokbuf->tokens[i] ) ) {
                             break;
                         }
                         if( tokbuf->tokens[i].class == TC_NUM ) {
@@ -961,9 +975,9 @@ bool ExpandMacro( token_buffer *tokbuf )
                  * token; mixed/multi-token args (e.g. expressions) get raw */
                 if( arg_token_count == 1 )
                     param->delim = arg_first_delim;
-                /*
-                 * go past the comma
-                 */
+            }
+            /* A whitespace separator already leaves i on the next argument. */
+            if( i < tokbuf->count && tokbuf->tokens[i].class == TC_COMMA ) {
                 i++;
             }
         } else {
